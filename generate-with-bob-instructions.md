@@ -12,13 +12,13 @@ Without this file the stack still starts and existing tricks still run.
 Step 2: Build images and start (requires internet for the first build)
 ```bash
 cd services
-podman-compose -f docker-compose.yml -f docker-compose.freeroam.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.freeroam.yml up -d --build
 ```
 
 Step 3: Stop
 ```bash
 cd services
-podman-compose -f docker-compose.yml -f docker-compose.freeroam.yml down
+docker compose -f docker-compose.yml -f docker-compose.freeroam.yml down
 ```
 
 Step 4: Navigate to http://localhost:3000, choose Free Roam, and generate commands with Bob in the UI.
