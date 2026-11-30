@@ -21,7 +21,7 @@ import { gameSocketURL, gameDurationSeconds } from "lib/config";
 // Free Roam needs bob-bridge: it is where the list of rover scripts comes from.
 const BRIDGE_DOWN_MESSAGE =
   "Free Roam is unavailable: the bob-bridge container is not running, so there are no tricks to run. " +
-  "Start it with: podman-compose -f docker-compose.yml -f docker-compose.freeroam.yml up -d";
+  "Start it with: docker compose -f docker-compose.yml -f docker-compose.freeroam.yml up -d";
 const BRIDGE_CHECKING_MESSAGE = "Checking whether Free Roam is available...";
 
 const PlayPage = () => {

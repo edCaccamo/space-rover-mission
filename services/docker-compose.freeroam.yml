@@ -1,6 +1,6 @@
 # Free Roam overlay — use together with docker-compose.yml:
 #
-#   podman-compose -f docker-compose.yml -f docker-compose.freeroam.yml up -d --build
+#   docker compose -f docker-compose.yml -f docker-compose.freeroam.yml up -d --build
 #
 # Adds two things on top of the standard stack:
 #   mockboard  - stands in for the physical game board so the game service can

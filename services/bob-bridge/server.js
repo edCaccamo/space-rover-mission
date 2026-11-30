@@ -201,7 +201,7 @@ const server = app.listen(PORT, "0.0.0.0", () => {
   console.log(`[bob-bridge] Workspace: ${WORKSPACE}`);
 });
 
-// Graceful shutdown — exit cleanly on SIGTERM so podman stop -t 10 succeeds
+// Graceful shutdown — exit cleanly on SIGTERM so docker stop -t 10 succeeds
 process.on("SIGTERM", () => {
   server.close(() => process.exit(0));
 });
