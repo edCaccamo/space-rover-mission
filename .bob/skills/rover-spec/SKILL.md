@@ -36,20 +36,38 @@ The JSON schema you must produce is:
   "description": "string",
   "steps": [
     { "command": "F" | "B" | "L" | "R" | "S", "durationMs": number }
+  ],
+  "lights": [
+    {
+      "atMs": number,
+      "body": "string" | ["string" or "keep" x 6],
+      "canopy": "string",
+      "headlight": "on" | "off" | "default",
+      "taillight": "on" | "off" | "default"
+    }
   ]
 }
 ```
+
+If the user describes visual effects, colors, headlight, or taillight toggling, you MUST generate the optional `lights` array on an absolute timeline (`atMs`). If no lights are requested, do not emit the `lights` key.
+
+### Light Rules:
+1. **Clock**: `atMs` is absolute milliseconds from start of drive, strictly increasing and at least 100 ms apart, less than total steps duration.
+2. **Body**: Ring LED positions 0 to 5 clockwise from rear (0 rear, 1 rear-left, 2 front-left, 3 front, 4 front-right, 5 rear-right). Can be a single `#RRGGBB` color string (sets all 6), or a 6-entry array where `"keep"` leaves an LED unchanged.
+3. **Canopy**: Single `#RRGGBB` color string.
+4. **Headlight / Taillight**: `"on"`, `"off"`, or `"default"`.
+5. **Reset**: Color `"off"` is black/off. `"default"` restores the standby baseline (violet ring, white canopy, headlights on).
 
 The allowed commands are:
 - `F` — move forward
 - `B` — move backward
 - `L` — spin left (rotate left in place)
 - `R` — spin right (rotate right in place)
-- `S` — stop (always use `durationMs: 0`)
+- `S` — stop (`durationMs` is how long the rover stays still; default `0`)
 
-**Stop rule:** A `{ "command": "S", "durationMs": 0 }` step MUST appear:
-- Between every two consecutive motion commands (`F`, `B`, `L`, `R`)
-- At the very end of every script
+**Stop rule:** An `S` step MUST appear:
+- Between every two consecutive motion commands (`F`, `B`, `L`, `R`). Use `durationMs: 0` unless the user asks for a pause or a lights-only hold, then use that duration.
+- At the very end of every script, as `{ "command": "S", "durationMs": 0 }`
 
 The firmware keeps driving until it receives `S`. Without a stop between
 commands the rover will not change direction cleanly — it will blend from

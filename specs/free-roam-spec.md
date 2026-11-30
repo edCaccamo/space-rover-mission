@@ -49,9 +49,12 @@ Bob writes scripts as JSON files to `specs/scripts/`. Each file has this shape:
   "description": "string",
   "steps": [
     { "command": "F" | "B" | "L" | "R" | "S", "durationMs": number }
-  ]
+  ],
+  "lights": []
 }
 ```
+
+`lights` is an **optional** timeline of rover light events on the same clock as the steps. Omit it for a movement-only script. Its format is in [`free-roam-lights-spec.md`](free-roam-lights-spec.md).
 
 | Command | Meaning |
 | --- | --- |
@@ -61,7 +64,7 @@ Bob writes scripts as JSON files to `specs/scripts/`. Each file has this shape:
 | `R` | Spin right (rotate right in place) |
 | `S` | Stop — always use `durationMs: 0` |
 
-**Stop rule:** `{ "command": "S", "durationMs": 0 }` must appear between every two consecutive motion steps and at the end of every script. The firmware keeps driving until it receives `S`; omitting it causes the rover to blend motions instead of stopping cleanly between them.
+**Stop rule:** an `S` step must appear between every two consecutive motion steps (`durationMs` 0 by default; non-zero for a pause) and `{ "command": "S", "durationMs": 0 }` must end every script. The firmware keeps driving until it receives `S`; omitting it causes the rover to blend motions instead of stopping cleanly between them.
 
 ---
 

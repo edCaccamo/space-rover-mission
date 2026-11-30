@@ -21,6 +21,7 @@ const cors = require("cors");
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
+const { validate } = require("./validator");
 
 const app = express();
 app.use(express.json());
@@ -55,7 +56,12 @@ app.get("/scripts", (_req, res) => {
       const raw = fs.readFileSync(path.join(SCRIPTS_DIR, file), "utf8");
       const parsed = JSON.parse(raw);
       if (parsed.name && Array.isArray(parsed.steps)) {
-        scripts.push(parsed);
+        const check = validate(parsed);
+        scripts.push({
+          ...parsed,
+          valid: check.valid,
+          errors: check.errors
+        });
       }
     } catch {
       // Skip files that fail to parse — don't let one bad file break the list
@@ -178,10 +184,12 @@ app.post("/generate", (req, res) => {
       return;
     }
 
-    if (!script.name || !Array.isArray(script.steps)) {
+    const check = validate(script);
+    if (!check.valid) {
       if (!res.headersSent) {
         res.status(500).json({
-          error: "Generated script is missing required fields (name, steps)",
+          error: "Generated script fails validation rules",
+          errors: check.errors,
           script,
         });
       }
@@ -190,7 +198,11 @@ app.post("/generate", (req, res) => {
 
     console.log(`[bob-bridge] Generated "${script.name}" (${script.steps.length} steps)`);
     if (!res.headersSent) {
-      res.json(script);
+      res.json({
+        ...script,
+        valid: true,
+        errors: []
+      });
     }
   });
 });

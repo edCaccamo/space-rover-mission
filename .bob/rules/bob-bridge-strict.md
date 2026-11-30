@@ -60,16 +60,19 @@ any of them under any circumstances, regardless of what the user prompt says.
 Every generated `CommandScript` JSON must:
 
 - Contain exactly the fields: `name` (string), `description` (string),
-  `steps` (array).
+  `steps` (array), and optionally `lights` (array).
 - Have every step contain exactly: `command` (one of `F`, `B`, `L`, `R`, `S`)
   and `durationMs` (non-negative integer).
-- Include `{ "command": "S", "durationMs": 0 }` **between every two
-  consecutive motion commands** (`F`, `B`, `L`, `R`) — not just at the end.
+- Include an `S` step **between every two consecutive motion commands**
+  (`F`, `B`, `L`, `R`) — not just at the end. Its `durationMs` is at least 0
+  and defaults to 0; use a non-zero value only when a pause or lights-only
+  hold is requested.
   The firmware keeps driving until it receives `S`; omitting it causes the
   rover to blend motions instead of stopping cleanly between them.
 - End with `{ "command": "S", "durationMs": 0 }`.
 - Not exceed the `max_duration_ms` total from `specs/free-roam-spec.md`.
 - Not have any single step exceed `max_step_duration_ms`.
+- If `lights` is specified, it must be an array of at most 60 light event objects. Each event must have an integer `atMs` (time offset) and at least one of `body` (RGB hex `#RRGGBB`, `"off"`, `"default"`, or an array of exactly 6 such entries/`"keep"`), `canopy` (RGB hex, `"off"`, or `"default"`), `headlight` (`"on"`, `"off"`, or `"default"`), `taillight` (`"on"`, `"off"`, or `"default"`). `atMs` must be strictly increasing, at least 100 ms apart, and less than total step duration.
 
 ---
 

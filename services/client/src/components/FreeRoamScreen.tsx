@@ -7,7 +7,6 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  *******************************************************************************/
-import React from "react";
 import { useNavigate } from "react-router-dom";
 import PromptInput from "./PromptInput";
 import { ReactComponent as Combomark } from "assets/openliberty_combomark.svg";

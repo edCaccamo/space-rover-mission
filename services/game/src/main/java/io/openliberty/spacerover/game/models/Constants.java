@@ -21,6 +21,7 @@ public class Constants {
 	public static final String SERVER_READY = "serverReady";
 	public static final String END_GAME = "endGame";
 	public static final String START_GAME = "startGame";
+	public static final String LIGHT = "light";
 	public static final String SOCKET_MESSAGE_DATA_DELIMITER = "|";
 	public static final String SOCKET_MESSAGE_PAYLOAD_DELIMITER = ",";
 	public static final String RIGHT = "R";

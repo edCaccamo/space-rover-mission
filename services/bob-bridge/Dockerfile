@@ -20,7 +20,7 @@ RUN apt-get update && \
 COPY package.json ./
 RUN npm install --omit=dev
 
-COPY server.js ./
+COPY server.js validator.js ./
 
 # Run as root so Bob Shell can write generated scripts to the host-mounted
 # specs/scripts/ volume (owned by root on the host).

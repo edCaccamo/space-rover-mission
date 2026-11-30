@@ -68,6 +68,11 @@ bool isWSConnected = false; // WebSocket connection
 bool isGameStarted = false;
 bool isGameModePlanetHop = false;
 bool isGameModeGuided = false;
+bool isGameModeFreeRoam = false;
+CRGB frLeds[NUM_LEDS];
+int frHeadlight = HIGH;
+int frTaillight = HIGH;
+bool frDirty = false;
 
 void setup()
 {
@@ -113,9 +118,13 @@ void loop()
   }
   
   if (isWifiConnected && isWSConnected && isGameStarted) { // game started
-    turnOnRoverHeadLights();
-    turnOnRoverLeds(CRGB::OrangeRed, true); // Turquoise, ForestGreen
-    detectRFIDtag();
+    if (isGameModeFreeRoam) {
+      renderFreeRoam();
+    } else {
+      turnOnRoverHeadLights();
+      turnOnRoverLeds(CRGB::OrangeRed, true); // Turquoise, ForestGreen
+      detectRFIDtag();
+    }
   }
   
   if (isWifiConnected && !isWSConnected && isGameStarted) { // Error state
@@ -176,6 +185,55 @@ void processNewData() {
         else if (strcmp(receivedMsg, "PH") == 0) { //Planet Hop Mode
             isGameStarted=true;
             isGameModePlanetHop=true;
+        }
+        else if (strcmp(receivedMsg, "FR") == 0) { // Free Roam Mode
+            isGameStarted=true;
+            isGameModeFreeRoam=true;
+            FastLED.setBrightness(128); // 50% brightness cap
+            setFreeRoamBaseline();
+        }
+        else if (strncmp(receivedMsg, "LT|", 3) == 0) {
+            // receivedMsg is formatted as: LT|<z>|<value>
+            char zone = receivedMsg[3];
+            char* valStr = receivedMsg + 5;
+            
+            if (isGameModeFreeRoam) {
+                if (strcmp(valStr, "DEF") == 0) {
+                    setFreeRoamDefaultZone(zone);
+                } else if (strcmp(valStr, "0") == 0 || strcmp(valStr, "1") == 0) {
+                    int state = (valStr[0] == '1') ? HIGH : LOW;
+                    if (zone == 'H' || zone == '*') {
+                        frHeadlight = state;
+                        frDirty = true;
+                    }
+                    if (zone == 'T' || zone == '*') {
+                        frTaillight = state;
+                        frDirty = true;
+                    }
+                } else {
+                    // It's a 6-digit hex color: RRGGBB
+                    long colorVal = strtol(valStr, NULL, 16);
+                    uint8_t r = (colorVal >> 16) & 0xFF;
+                    uint8_t g = (colorVal >> 8) & 0xFF;
+                    uint8_t b = colorVal & 0xFF;
+                    CRGB col = CRGB(r, g, b);
+                    
+                    if (zone == 'B' || zone == '*') {
+                        for (int i = 0; i < 6; i++) {
+                            frLeds[i] = col;
+                        }
+                        frDirty = true;
+                    }
+                    if (zone >= '0' && zone <= '5') {
+                        frLeds[zone - '0'] = col;
+                        frDirty = true;
+                    }
+                    if (zone == 'K' || zone == '*') {
+                        frLeds[6] = col;
+                        frDirty = true;
+                    }
+                }
+            }
         }
         else if (strcmp(receivedMsg, "GE") == 0) {
             resetGameStartState();
@@ -385,6 +443,69 @@ void resetGameStartState() {
   isGameStarted=false;
   isGameModePlanetHop=false;
   isGameModeGuided=false;
+  isGameModeFreeRoam=false;
+  FastLED.setBrightness(BRIGHTNESS);
   turnOffAllLights();
   resetColorDetection();
+}
+
+void setFreeRoamBaseline() {
+  for (int i = 0; i < NUM_LEDS; i++) {
+    frLeds[i] = CRGB::Black;
+  }
+  // Baseline: ring positions 1, 3, 5 are violet, canopy (6) is white
+  frLeds[1] = CRGB(0x7F, 0x00, 0xFF);
+  frLeds[3] = CRGB(0x7F, 0x00, 0xFF);
+  frLeds[5] = CRGB(0x7F, 0x00, 0xFF);
+  frLeds[6] = CRGB(0xFF, 0xFF, 0xFF);
+  
+  frHeadlight = HIGH;
+  frTaillight = HIGH;
+  frDirty = true;
+}
+
+void setFreeRoamDefaultZone(char zone) {
+  if (zone == 'B' || zone == '*') {
+    frLeds[0] = CRGB::Black;
+    frLeds[1] = CRGB(0x7F, 0x00, 0xFF);
+    frLeds[2] = CRGB::Black;
+    frLeds[3] = CRGB(0x7F, 0x00, 0xFF);
+    frLeds[4] = CRGB::Black;
+    frLeds[5] = CRGB(0x7F, 0x00, 0xFF);
+    frDirty = true;
+  }
+  if (zone == '0' || zone == '2' || zone == '4') {
+    int idx = zone - '0';
+    frLeds[idx] = CRGB::Black;
+    frDirty = true;
+  }
+  if (zone == '1' || zone == '3' || zone == '5') {
+    int idx = zone - '0';
+    frLeds[idx] = CRGB(0x7F, 0x00, 0xFF);
+    frDirty = true;
+  }
+  if (zone == 'K' || zone == '*') {
+    frLeds[6] = CRGB(0xFF, 0xFF, 0xFF);
+    frDirty = true;
+  }
+  if (zone == 'H' || zone == '*') {
+    frHeadlight = HIGH;
+    frDirty = true;
+  }
+  if (zone == 'T' || zone == '*') {
+    frTaillight = HIGH;
+    frDirty = true;
+  }
+}
+
+void renderFreeRoam() {
+  if (frDirty) {
+    for (int i = 0; i < NUM_LEDS; i++) {
+      leds[i] = frLeds[i];
+    }
+    FastLED.show();
+    digitalWrite(ROVER_HEADLIGHTS, frHeadlight);
+    digitalWrite(ROVER_HEADLIGHTS_RED, frTaillight);
+    frDirty = false;
+  }
 }

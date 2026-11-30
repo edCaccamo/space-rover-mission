@@ -97,6 +97,10 @@ public class GameServer implements GameEventListener, io.openliberty.spacerover.
 	@ConfigProperty(name = "io.openliberty.gameboard.port", defaultValue = "5045")
 	String gameboardPort;
 
+	@Inject
+	@ConfigProperty(name = "io.openliberty.rover.led_map", defaultValue = "0,1,2,3,4,5")
+	String ledMap;
+
 	@OnOpen
 	public void onOpen(final Session session, @PathParam("path") final String path) {
 		LOGGER.log(Level.INFO, "Websocket open! client {0} connected on path {1} timeout: {2}, params{3}",
@@ -282,10 +286,7 @@ public class GameServer implements GameEventListener, io.openliberty.spacerover.
 				case Constants.START_GAME:
 					assert (parsedMsg.length == 2);
 					String[] properties = parsedMsg[1].split(Constants.SOCKET_MESSAGE_PAYLOAD_DELIMITER);
-					// Rover firmware only knows modes 1-4 unless it is reflashed with the Free Roam change
-					// (devices/space-rover/src/SpaceRover_NodeMCU.ino). Until then, start it as Classic.
-					this.roverClient.sendMessage(
-							Constants.INIT_GAME_FREE_ROAM.equals(properties[1]) ? Constants.INIT_GAME_CLASSIC : properties[1]);
+					this.roverClient.sendMessage(properties[1]);
 					this.boardClient.sendMessage(properties[1]);
 					startGame(properties);
 					break;
@@ -295,6 +296,28 @@ public class GameServer implements GameEventListener, io.openliberty.spacerover.
 						this.currentGame.endGameSession(parsedMsg[1]);
 					} else {
 						this.currentGame.endGameSession();
+					}
+					break;
+				case Constants.LIGHT:
+					if (parsedMsg.length == 3) {
+						String zone = parsedMsg[1];
+						String value = parsedMsg[2];
+						if (zone.matches("^[0-5BKHT*]$") && value.matches("^(?:[0-9A-Fa-f]{6}|0|1|DEF)$")) {
+							String translatedZone = zone;
+							if (zone.matches("^[0-5]$")) {
+								int pos = Integer.parseInt(zone);
+								String[] map = this.ledMap.split(",");
+								if (pos < map.length) {
+									translatedZone = map[pos].trim();
+								}
+							}
+							String outMsg = "C" + Constants.SOCKET_MESSAGE_DATA_DELIMITER + translatedZone
+									+ Constants.SOCKET_MESSAGE_DATA_DELIMITER + value;
+							this.roverClient.sendMessage(outMsg, false);
+						} else {
+							LOGGER.log(Level.WARNING, "Invalid light parameters received: zone={0}, value={1}",
+									new Object[] { zone, value });
+						}
 					}
 					break;
 				case Constants.BACKWARD:

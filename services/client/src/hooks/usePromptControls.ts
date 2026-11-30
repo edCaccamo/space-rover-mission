@@ -21,9 +21,32 @@ export interface CommandStep {
   durationMs: number;
 }
 
+export interface LightEvent {
+  atMs: number;
+  body?: string | (string | "keep")[];
+  canopy?: string;
+  headlight?: "on" | "off" | "default";
+  taillight?: "on" | "off" | "default";
+}
+
 export interface CommandScript {
   steps: CommandStep[];
+  lights?: LightEvent[];
+  valid?: boolean;
+  errors?: string[];
 }
+
+const formatColor = (col: string) => {
+  if (col === "off") return "000000";
+  if (col === "default") return "DEF";
+  return col.replace("#", "");
+};
+
+const formatOnOff = (val: string) => {
+  if (val === "on") return "1";
+  if (val === "off") return "0";
+  return "DEF";
+};
 
 const usePromptControls = (websocket: WebSocket | null, gameState: GameState) => {
   const [isExecuting, setIsExecuting] = useState(false);
@@ -36,6 +59,7 @@ const usePromptControls = (websocket: WebSocket | null, gameState: GameState) =>
     timeoutIds.current = [];
     if (websocket && websocket.readyState === WebSocket.OPEN) {
       websocket.send("S");
+      websocket.send("light|*|DEF");
     }
     setIsExecuting(false);
   };
@@ -83,6 +107,44 @@ const usePromptControls = (websocket: WebSocket | null, gameState: GameState) =>
     let elapsed = 0;
     const ids: number[] = [];
 
+    // Schedule lights timeline first so that if a light and step start at the same time,
+    // the light is sent first.
+    if (script.lights) {
+      for (const ev of script.lights) {
+        const msgs: string[] = [];
+        if (ev.body !== undefined) {
+          if (Array.isArray(ev.body)) {
+            for (let i = 0; i < 6; i++) {
+              const item = ev.body[i];
+              if (item !== "keep") {
+                msgs.push(`light|${i}|${formatColor(item)}`);
+              }
+            }
+          } else {
+            msgs.push(`light|B|${formatColor(ev.body)}`);
+          }
+        }
+        if (ev.canopy !== undefined) {
+          msgs.push(`light|K|${formatColor(ev.canopy)}`);
+        }
+        if (ev.headlight !== undefined) {
+          msgs.push(`light|H|${formatOnOff(ev.headlight)}`);
+        }
+        if (ev.taillight !== undefined) {
+          msgs.push(`light|T|${formatOnOff(ev.taillight)}`);
+        }
+
+        if (msgs.length > 0) {
+          const id = window.setTimeout(() => {
+            if (websocket && websocket.readyState === WebSocket.OPEN) {
+              msgs.forEach(msg => websocket.send(msg));
+            }
+          }, ev.atMs);
+          ids.push(id);
+        }
+      }
+    }
+
     for (let i = 0; i < script.steps.length; i++) {
       const step = script.steps[i];
       const id = window.setTimeout(() => {
@@ -95,6 +157,7 @@ const usePromptControls = (websocket: WebSocket | null, gameState: GameState) =>
     // Final stop command
     const stopId = window.setTimeout(() => {
       websocket.send("S");
+      websocket.send("light|*|DEF");
       setIsExecuting(false);
     }, elapsed);
     ids.push(stopId);

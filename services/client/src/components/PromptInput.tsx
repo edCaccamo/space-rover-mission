@@ -65,11 +65,14 @@ const PromptInput = ({
   }, [isExecuting]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleExecute = () => {
-    if (isExecuting || scripts.length === 0) {
+    if (isExecuting || scripts.length === 0 || scripts[selectedIndex]?.valid === false) {
       return;
     }
     setStatus(STATUS_EXECUTING);
-    executeScript({ steps: scripts[selectedIndex].steps });
+    executeScript({
+      steps: scripts[selectedIndex].steps,
+      lights: scripts[selectedIndex].lights,
+    });
   };
 
   const handleStop = () => {
@@ -104,9 +107,12 @@ const PromptInput = ({
   };
 
   const handleRunGenerated = () => {
-    if (!generatedScript || isExecuting) return;
+    if (!generatedScript || isExecuting || generatedScript.valid === false) return;
     setStatus(STATUS_EXECUTING);
-    executeScript({ steps: generatedScript.steps });
+    executeScript({
+      steps: generatedScript.steps,
+      lights: generatedScript.lights,
+    });
   };
 
   return (
@@ -139,9 +145,21 @@ const PromptInput = ({
           </select>
 
           {!scriptsLoading && scripts.length > 0 && (
-            <p className="text-gray-500 text-sm">
-              {scripts[selectedIndex].description}
-            </p>
+            <div className="flex flex-col gap-1">
+              <p className="text-gray-500 text-sm">
+                {scripts[selectedIndex].description}
+              </p>
+              {scripts[selectedIndex].valid === false && (
+                <div className="text-red-400 text-xs mt-1 border border-red-500/30 bg-red-950/20 rounded p-2">
+                  <p className="font-semibold">Invalid script format:</p>
+                  <ul className="list-disc pl-4 mt-1">
+                    {scripts[selectedIndex].errors?.map((err: any, idx: number) => (
+                      <li key={idx}>{err}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
           )}
         </>
       )}
@@ -154,7 +172,7 @@ const PromptInput = ({
         <button
           className="bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg"
           onClick={handleExecute}
-          disabled={isExecuting || scripts.length === 0 || !!scriptsError}
+          disabled={isExecuting || scripts.length === 0 || !!scriptsError || scripts[selectedIndex]?.valid === false}
         >
           {EXECUTE_BUTTON_LABEL}
         </button>

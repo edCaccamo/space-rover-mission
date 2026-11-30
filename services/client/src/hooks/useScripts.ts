@@ -14,6 +14,15 @@ interface ScriptEntry {
   name: string;
   description: string;
   steps: Array<{ command: string; durationMs: number }>;
+  lights?: Array<{
+    atMs: number;
+    body?: string | (string | "keep")[];
+    canopy?: string;
+    headlight?: "on" | "off" | "default";
+    taillight?: "on" | "off" | "default";
+  }>;
+  valid?: boolean;
+  errors?: string[];
 }
 
 const BOB_BRIDGE_SCRIPTS_URL = `${BOB_BRIDGE_BASE}/scripts`;

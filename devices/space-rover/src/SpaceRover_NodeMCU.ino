@@ -147,10 +147,14 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t length
           break;
         }
         case WStype_TEXT:
-        { 
-          if (payload[0] == '1' || payload[0] == '4' || payload[0] == '5') { // 1 - Classic Mode, 2 - Planet Hop Mode, 3 - Guided Mode, 4 - Sudden Death, 5 - Free Roam
+        {
+          if (payload[0] == '1' || payload[0] == '4') { // 1 - Classic Mode, 4 - Sudden Death
             isGameStarted = true;
             Serial.println("<GS>");
+          }
+          else if (payload[0] == '5') { // 5 - Free Roam
+            isGameStarted = true;
+            Serial.println("<FR>");
           }
          else if (payload[0] == '3') {
             isGameStarted = true;
@@ -175,8 +179,17 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t length
           else if(payload[0] == 'S') {
             stopRover();
           }
+          else if (payload[0] == 'C') {
+            if (isGameStarted && length >= 2 && payload[1] == '|' && length <= 10) {
+              Serial.print("<LT|");
+              for (size_t i = 2; i < length; i++) {
+                Serial.print((char)payload[i]);
+              }
+              Serial.println(">");
+            }
+          }
           break;
-        }    
+        }
     }
 }
 
