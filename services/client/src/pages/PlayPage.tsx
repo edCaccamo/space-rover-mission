@@ -11,10 +11,18 @@ import React from "react";
 import { Navigate } from "react-router-dom";
 import PlayerForm from "components/PlayerForm";
 import GameScreen from "components/GameScreen";
+import FreeRoamScreen from "components/FreeRoamScreen";
 import GameStateMessage from "components/GameStateMessage";
 import BatteryStatus from "components/BatteryStatus";
-import useGame, { GameState } from "hooks/useGame";
+import useGame, { GameState, FREE_ROAM_MODE } from "hooks/useGame";
+import useBridgeStatus from "hooks/useBridgeStatus";
 import { gameSocketURL, gameDurationSeconds } from "lib/config";
+
+// Free Roam needs bob-bridge: it is where the list of rover scripts comes from.
+const BRIDGE_DOWN_MESSAGE =
+  "Free Roam is unavailable: the bob-bridge container is not running, so there are no tricks to run. " +
+  "Start it with: docker compose -f docker-compose.yml -f docker-compose.freeroam.yml up -d";
+const BRIDGE_CHECKING_MESSAGE = "Checking whether Free Roam is available...";
 
 const PlayPage = () => {
   const {
@@ -28,7 +36,16 @@ const PlayPage = () => {
     startGame,
     error,
     battery,
+    socket,
   } = useGame(gameSocketURL, gameDurationSeconds);
+  const bridge = useBridgeStatus();
+
+  let freeRoamBlockedReason: string | null = null;
+  if (bridge.state === "down") {
+    freeRoamBlockedReason = BRIDGE_DOWN_MESSAGE;
+  } else if (bridge.state === "checking") {
+    freeRoamBlockedReason = BRIDGE_CHECKING_MESSAGE;
+  }
 
   switch (gameState) {
     case GameState.Connecting:
@@ -41,6 +58,7 @@ const PlayPage = () => {
             gameModes={gameModes}
             isDisabled={gameState !== GameState.NotStarted}
             onSubmit={startGame}
+            freeRoamBlockedReason={freeRoamBlockedReason}
           />
           <GameStateMessage
             state={gameState}
@@ -52,6 +70,16 @@ const PlayPage = () => {
         </div>
       );
     case GameState.InGame:
+      if (gameMode === FREE_ROAM_MODE) {
+        return (
+          <FreeRoamScreen
+            playerName={playerName}
+            gameMode={gameMode}
+            socket={socket}
+            bobKeyConfigured={bridge.state === "up" && bridge.keyConfigured}
+          />
+        );
+      }
       return (
         <GameScreen
           playerName={playerName}

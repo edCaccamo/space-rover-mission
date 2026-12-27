@@ -97,7 +97,7 @@ public class GameServerStateMachine {
 			if (this.currentState != GameServerState.GAME_STARTED) {
 				isValid = false;
 			}
-		} else if (GameServer.isDirection(msgID) && this.currentState != GameServerState.GAME_STARTED) {
+		} else if ((GameServer.isDirection(msgID) || msgID.equals(Constants.LIGHT)) && this.currentState != GameServerState.GAME_STARTED) {
 			isValid = false;
 		}
 
